@@ -1,0 +1,40 @@
+services:
+  minio:
+    image: minio/minio:latest
+    container_name: local-datalake
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: datalake_admin
+      MINIO_ROOT_PASSWORD: datalake_password123
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    networks:
+        - datalake-net
+
+  grafana:
+    image: grafana/grafana:11.4.0-ubuntu
+    container_name: grafana-analytics
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin1234
+      - GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS=motherduck-duckdb-datasource
+    volumes:
+      - ./plugins/motherduck-duckdb-datasource:/var/lib/grafana/plugins/motherduck-duckdb-datasource
+      - grafana-storage:/var/lib/grafana
+    networks:
+      - datalake-net
+    depends_on:
+      - minio
+
+networks:
+  datalake-net:
+    driver: bridge
+
+volumes:
+  minio_data:
+  grafana-storage:
